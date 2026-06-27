@@ -83,6 +83,26 @@ impl std::fmt::Display for CellID {
     }
 }
 
+impl std::default::Default for CellID {
+    /// Returns [CellID::INVALID_LEAST], the
+    /// invalid CellID that compares less than any valid CellID.
+    fn default() -> Self {
+        Self::INVALID_LEAST
+    }
+}
+
+// The zero value and the value (1<<64)-1 are invalid cell IDs.
+// The first compares less than any valid cell ID,
+// the second as greater than any valid cell ID.
+impl CellID {
+    /// An invalid CellID that compares less than any valid CellID.
+    const INVALID_LEAST: Self = Self(0);
+    /// An invalid CellID that compares greater than any valid CellID.
+    #[allow(unused)]
+    #[allow(arithmetic_overflow)]
+    const INVALID_GREATEST: Self = Self((1<<64)-1);
+}
+
 impl CellID {
     /// from_pos_level returns a cell given its face in the range
     /// [0,5], the 61-bit Hilbert curve position pos within that face, and
