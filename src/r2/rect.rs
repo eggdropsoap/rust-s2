@@ -15,6 +15,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//! A [Rect] represents a closed axis-aligned rectangle in the (x,y) plane.
+
+
 use std;
 
 use crate::r1::interval::{self, Interval};
@@ -30,9 +33,10 @@ pub struct Rect {
     pub y: Interval,
 }
 
-/// Canonical empty rectangle. Use IsEmpty() to test
-/// for empty rectangles, since they have more than one representation. A Rect::default()
-/// is not the same as the EmptyRect.
+/// Canonical empty rectangle.
+/// 
+/// Use [Rect::is_empty] to test for empty rectangles, since they have more than one representation.
+/// A Rect::default() is not the same as the EmptyRect.
 pub const EMPTY: Rect = Rect {
     x: interval::EMPTY,
     y: interval::EMPTY,
@@ -206,8 +210,8 @@ impl Rect {
         self.x.approx_eq(&other.x) && self.y.approx_eq(&other.y)
     }
 
-    // Return true if the x- and y-intervals of the two rectangles are the same
-    // up to the given tolerance.
+    /// Return true if the x- and y-intervals of the two rectangles are the same
+    /// up to the given tolerance.
     pub fn approx_eq_by(&self, other: &Self, max_error: f64) -> bool {
         self.x.approx_eq_by(&other.x, max_error) && self.y.approx_eq_by(&other.y, max_error)
     }

@@ -5,6 +5,9 @@
 
 /// EPSILON is a small number that represents a reasonable level of noise between two
 /// values that can be considered to be equal.
+/// 
+/// # Issues
+/// - Inconsistency with CPP version, which uses `1e-15`
 pub const EPSILON: f64 = 1e-14;
 
 /// DBL_EPSILON is a smaller number for values that require more precision.

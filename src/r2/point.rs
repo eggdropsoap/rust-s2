@@ -15,6 +15,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//! An [r2::Point] represents a point on in the plane.
+//! 
+//! Usually points are normalized to be unit length, but some methods do not require this.
+
 use crate::consts::*;
 use std;
 use std::cmp::Ordering;

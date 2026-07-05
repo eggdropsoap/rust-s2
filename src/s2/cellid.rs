@@ -562,7 +562,7 @@ impl CellID {
         (self.0 >> (2 * (MAX_LEVEL - self.level()) + 1)) as i64
     }
 
-    /// common_ancestor_level returns the level of the common ancestor of the two S2 CellIDs.
+    /// Returns the level of the common ancestor of the two S2 CellIDs.
     pub fn common_ancestor_level(&self, other: &Self) -> Option<u64> {
         let mut bits = self.0 ^ other.0;
 
@@ -581,7 +581,7 @@ impl CellID {
         }
     }
 
-    /// advance advances or retreats the indicated number of steps along the
+    /// Advances or retreats the indicated number of steps along the
     /// Hilbert curve at the current level, and returns the new position. The
     /// position is never advanced past End() or before Begin().
     pub fn advance(&self, mut steps: i64) -> Self {
@@ -644,17 +644,31 @@ impl CellID {
         ij_level_to_bound_uv(i, j, self.level())
     }
 
-    /// max_tile returns the largest cell with the same range_min such that
-    /// range_max < limit.range_min. It returns limit if no such cell exists.
-    /// This method can be used to generate a small set of CellIDs that covers
-    /// a given range (a tiling). This example shows how to generate a tiling
-    /// for a semi-open range of leaf cells [start, limit):
-    ///
-    /// for id := start.MaxTile(limit); id != limit; id = id.Next().MaxTile(limit)) { ... }
-    ///
+    /// Returns the largest cell with the same [`range_min`](Self::range_min) such that
+    /// [`range_max`](Self::range_max) < `limit`.[`range_min`](Self::range_min). It returns `limit` if no such cell exists.
+    /// This method can be used to generate a small set of [CellID]s that covers
+    /// a given range (a tiling). This example shows how to loop over a tiling
+    /// for a half-open range of leaf cells in [`start`, `limit`):
+    /// 
+    /// ```rust
+    /// let mut id = start.max_tile(limit);
+    /// 
+    /// while id != limit {
+    ///     // ... do something ...
+    /// 
+    ///     id = id.next().max_tile(limit);
+    /// }
+    /// ```
+    /// 
     /// Note that in general the cells in the tiling will be of different sizes;
     /// they gradually get larger (near the middle of the range) and then
     /// gradually get smaller as limit is approached.
+    /// 
+    /// # Port notes
+    /// The example code above is a port of the C++ comment's example:
+    /// ```custom,{.language-cpp}
+    /// for id := start.MaxTile(limit); id != limit; id = id.Next().MaxTile(limit)) { ... }
+    /// ```
     pub fn max_tile(&self, limit: &Self) -> Self {
         let mut ci = *self;
         let start = ci.range_min();
@@ -689,8 +703,8 @@ impl CellID {
 
     //TODO private
     /// center_face_siti returns the (face, si, ti) coordinates of the center of the cell.
-    /// Note that although (si,ti) coordinates span the range [0,2**31] in general,
-    /// the cell center coordinates are always in the range [1,2**31-1] and
+    /// Note that although (si,ti) coordinates span the range `[0,2**31]` in general,
+    /// the cell center coordinates are always in the range `[1,2**31-1]` and
     /// therefore can be represented using a signed 32-bit integer.
     pub fn center_face_siti(&self) -> (u8, i32, i32) {
         let (face, i, j, _) = self.face_ij_orientation();
@@ -763,7 +777,7 @@ pub fn expanded_by_distance_uv(uv: &r2::rect::Rect, distance: &Angle) -> r2::rec
 
 /// ij_tostmin converts the i- or j-index of a leaf cell to the minimum corresponding
 /// s- or t-value contained by that cell. The argument must be in the range
-/// [0..2**30], i.e. up to one position beyond the normal range of valid leaf
+/// `[0..2**30]`, i.e. up to one position beyond the normal range of valid leaf
 /// cell indices.
 fn ij_to_stmin(i: i32) -> f64 {
     f64::from(i) / (MAX_SIZE as f64)
@@ -799,9 +813,9 @@ impl<'a> From<&'a CellID> for Point {
     /// adjacent cell may be (deterministically) chosen. This is because
     /// s2.CellIDs are considered to be closed sets. The returned cell will
     /// always contain the given point, i.e.
-    ///
+    /// ```
     /// Cell::from(&p).contains_point(&p)
-    ///
+    /// ```
     /// is always true.
     fn from(id: &'a CellID) -> Self {
         Point(id.raw_point().normalize())
@@ -966,8 +980,8 @@ fn init_lookup_cell(
     }
 }
 
-/// ij_level_to_bound_uv returns the bounds in (u,v)-space for the cell at the given
-/// level containing the leaf cell with the given (i,j)-coordinates.
+/// Returns the bounds in (u,v)-space for the cell at the given
+/// `level` containing the leaf cell with the given (`i`,`j`)-coordinates.
 pub fn ij_level_to_bound_uv(i: i32, j: i32, level: u64) -> r2::rect::Rect {
     let cell_size = size_ij(level) as i32;
     let x_lo = i & -cell_size;

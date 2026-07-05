@@ -1,3 +1,7 @@
+#![warn(missing_docs)]
+
+//! Rust port of Google S2 Geometry library.
+
 #[macro_use]
 extern crate lazy_static;
 

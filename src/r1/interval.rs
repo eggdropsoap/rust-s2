@@ -15,11 +15,17 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//! An [Interval] represents a closed, bounded interval on ℝ.
+//! 
+//! It is capable of representing the empty interval (containing no points)
+//! and zero-length intervals (containing a single point).
+
 use std;
 
 use crate::consts::EPSILON;
 
-/// Interval represents a closed interval on ℝ.
+/// A closed interval on ℝ.
+/// 
 /// Zero-length intervals (where Lo == Hi) represent single points.
 /// If Lo > Hi then the interval is empty.
 #[derive(Clone, Copy, Default)]
@@ -37,21 +43,27 @@ impl std::fmt::Debug for Interval {
 }
 
 /// An empty interval.
+/// 
+/// # Issues
+/// - Idiomatic ergonomics: Should be in [Interval::EMPTY]
 pub const EMPTY: Interval = Interval { lo: 1., hi: 0. };
 
 impl Interval {
+    /// Returns an [Interval] with
+    /// inclusive lower bound `lo` and inclusive upper bound `hi`.
     pub fn new(lo: f64, hi: f64) -> Self {
         Self { lo, hi }
     }
 
-    /// from_point returns an interval representing a single point.
+    /// Returns the zero-length interval representing a single point.
     pub fn from_point(p: f64) -> Self {
         Self { lo: p, hi: p }
     }
 
-    // Convenience method to construct the minimal interval containing
-    // the two given points.  This is equivalent to starting with an empty
-    // interval and calling AddPoint() twice, but it is more efficient.
+    /// The inclusive Interval over `[p1,p2]`.
+    /// 
+    /// This is equivalent to starting with the [EMPTY]
+    /// interval and adding the points, but more efficient.
     pub fn from_point_pair(p1: f64, p2: f64) -> Self {
         if p1 <= p2 {
             Self { lo: p1, hi: p2 }
@@ -60,29 +72,39 @@ impl Interval {
         }
     }
 
-    /// is_empty reports whether the interval is empty.
+    /// True if the interval is empty.
     pub fn is_empty(&self) -> bool {
         self.lo > self.hi
     }
 
-    /// center returns the midpoint of the interval.
+    /// The midpoint of the Interval.
+    /// 
     /// It is undefined for empty intervals.
+    /// 
+    /// # Issues
+    /// - Undefined behaviour is forbidden in safe rust. Return value behaviour must be documented.
+    ///   - Currently, the default [EMPTY] Interval returns `0.5` without warnings.
+    ///   - Should instead return an ergonomic [`Result<f64>`], [`Option<f64>`], or a custom Enum.
     pub fn center(&self) -> f64 {
         0.5 * (self.lo + self.hi)
     }
 
-    /// len returns the length of the interval.
-    /// The length of an empty interval is negative.
+    /// Length of the Interval.
+    /// 
+    /// The length of the [EMPTY] interval is negative.
+    /// 
+    /// # Issues
+    /// - Don't return special values in rust. See [Self::center] Issues.
     pub fn len(&self) -> f64 {
         self.hi - self.lo
     }
 
-    /// contains returns true iff the interval contains p.
+    /// True iff the interval contains `p`.
     pub fn contains(&self, p: f64) -> bool {
         self.lo <= p && p <= self.hi
     }
 
-    /// contains_interval returns true iff the interval contains oi.
+    /// True iff the interval contains `oi`.
     pub fn contains_interval(&self, oi: &Self) -> bool {
         if oi.is_empty() {
             true
@@ -91,12 +113,12 @@ impl Interval {
         }
     }
 
-    /// interior_contains returns true iff the the interval strictly contains p.
+    /// True iff the the interval strictly contains `p`.
     pub fn interior_contains(&self, p: f64) -> bool {
         self.lo < p && p < self.hi
     }
 
-    /// interior_contains_interval returns true iff the interval strictly contains oi.
+    /// True iff the interval strictly contains `oi`.
     pub fn interior_contains_interval(&self, oi: &Self) -> bool {
         if oi.is_empty() {
             true
@@ -105,7 +127,7 @@ impl Interval {
         }
     }
 
-    /// intersects returns true iff the interval contains any points in common with oi.
+    /// True iff the interval contains any points in common with `oi`.
     pub fn intersects(&self, oi: &Self) -> bool {
         if self.lo <= oi.lo {
             // oi.Lo ∈ i and oi is not empty
@@ -116,13 +138,13 @@ impl Interval {
         }
     }
 
-    /// interior_intersects returns true iff the interior of the interval contains any points in
-    /// common with oi, including the latter's boundary.
+    /// True iff the interior of the interval contains any points in
+    /// common with `oi`, including the latter's boundary.
     pub fn interior_intersects(&self, oi: &Self) -> bool {
         oi.lo < self.hi && self.lo < oi.hi && self.lo < self.hi && oi.lo <= oi.hi
     }
 
-    /// intersection returns the interval containing all points common to i and j.
+    /// Returns the interval containing all points common to i and j.
     pub fn intersection(&self, other: &Self) -> Self {
         // Empty intervals do not need to be special-cased.
         Interval {
@@ -137,10 +159,14 @@ impl Interval {
         self.lo.max(self.hi.min(p))
     }
 
-    /// expanded returns an interval that has been expanded on each side by margin.
-    /// If margin is negative, then the function shrinks the interval on
-    /// each side by margin instead. The resulting interval may be empty. Any
-    /// expansion of an empty interval remains empty.
+    /// An interval that has been expanded on each side by `margin`,
+    /// which may be negative.
+    /// 
+    /// If `margin` is negative, then the interval is shrunk on
+    /// each side by `margin` instead.
+    /// 
+    /// The resulting interval may be empty. Any
+    /// expansion of an [EMPTY] interval remains empty.
     pub fn expanded(&self, margin: f64) -> Self {
         if self.is_empty() {
             *self
@@ -152,7 +178,7 @@ impl Interval {
         }
     }
 
-    /// union returns the smallest interval that contains this interval and the given interval.
+    /// The smallest interval that contains both intervals.
     pub fn union(&self, other: &Self) -> Self {
         if self.is_empty() {
             *other
@@ -166,8 +192,11 @@ impl Interval {
         }
     }
 
-    /// approx_eq reports whether the interval can be transformed into the
-    /// given interval by moving each endpoint a small distance.
+    /// Tests for approximate equality within a small range of error.
+    /// 
+    /// Returns `true` when the [Interval] can be transformed into the
+    /// given interval by moving each endpoint by at most [EPSILON].
+    /// 
     /// The empty interval is considered to be positioned arbitrarily on the
     /// real line, so any interval with a small enough length will match
     /// the empty interval.
@@ -175,6 +204,14 @@ impl Interval {
         self.approx_eq_by(other, EPSILON)
     }
 
+    /// Tests for approximate equality within the range of `max_error`.
+    /// 
+    /// Returns `true` when the Interval can be transformed into the
+    /// given interval by moving each endpoint at most `max_error`.
+    /// 
+    /// The empty interval is considered to be positioned arbitrarily on the
+    /// real line, so any interval with a small enough length will match
+    /// the empty interval.
     pub fn approx_eq_by(&self, other: &Self, max_error: f64) -> bool {
         if self.is_empty() {
             other.len() < 2. * max_error
@@ -185,9 +222,12 @@ impl Interval {
         }
     }
 
-    /// Returns the Hausdorff distance to the given interval.
-    /// For two intervals x and y, this distance is defined as
+    /// Returns the [Hausdorff distance][hd] to the given [Interval].
+    /// 
+    /// For two Intervals x and y, this distance is defined as
     /// h(x, y) = max_{p in x} min_{q in y} d(p, q).
+    /// 
+    /// [hd]: https://en.wikipedia.org/wiki/Hausdorff_distance
     pub fn directed_hausdorff_distance(&self, other: &Self) -> f64 {
         if self.is_empty() {
             return 0.0;
@@ -201,13 +241,20 @@ impl Interval {
 
 impl std::ops::Add<f64> for Interval {
     type Output = Interval;
+    /// Returns the [Interval] expanded so that it contains the given point.
+    /// 
+    /// Adding a point to an [Interval] returns the Interval that includes the original Interval and the new point.
+    /// If the added point was already in the Interval, the result is the same Interval.
     fn add(self, p: f64) -> Self::Output {
         &self + p
     }
 }
 impl<'a> std::ops::Add<f64> for &'a Interval {
     type Output = Interval;
-    /// returns the interval expanded so that it contains the given point.
+    /// Returns the [Interval] expanded so that it contains the given point.
+    /// 
+    /// Adding a point to an [Interval] returns the Interval that includes the original Interval and the new point.
+    /// If the added point was already in the Interval, the result is the same Interval.
     fn add(self, p: f64) -> Self::Output {
         if self.is_empty() {
             Interval { lo: p, hi: p }
@@ -222,7 +269,7 @@ impl<'a> std::ops::Add<f64> for &'a Interval {
 }
 
 impl std::cmp::PartialEq<Interval> for Interval {
-    /// returns true iff the interval contains the same points as other.
+    /// Two [Intervals] are equal iff they contain the same points.
     fn eq(&self, other: &Interval) -> bool {
         (self.lo == other.lo && self.hi == other.hi) || (self.is_empty() && other.is_empty())
     }
